@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tic-Tac-Toe</title>
+
+  <style>
+    :root{
+  --bg:#0f1720;
+  --card:#11131a;
+  --muted:#9aa4b2;
+  --accent:#25b6a8;
+  --accent-2:#6fd3c6;
+  --x-color:#ffd166;
+  --o-color:#ef476f;
+  --win-color:rgba(255,255,255,0.08);
+}
+
+*{box-sizing:border-box}
+html,body{
+  height:100%;
+  margin:0;
+  font-family:Inter, "Segoe UI", Roboto, system-ui, -apple-system, "Helvetica Neue", Arial;
+  background:linear-gradient(180deg,#0b1220 0%, #0f1720 100%);
+  color:#e6eef6;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+
+.app{
+  max-width:980px;
+  margin:32px auto;
+  padding:20px;
+  background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border-radius:12px;
+  box-shadow:0 8px 30px rgba(2,6,23,0.6);
+}
+
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  margin-bottom:18px;
+}
+.title{
+  margin:0;
+  font-size:20px;
+  letter-spacing:1px;
+}
+.controls{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.mode, .checkbox{
+  font-size:13px;
+  color:var(--muted);
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.btn{
+  border:0;
+  background:var(--accent);
+  color:#072023;
+  padding:8px 12px;
+  border-radius:8px;
+  font-weight:600;
+  cursor:pointer;
+}
+.btn:hover{opacity:0.95}
+
+.board-wrap{
+  display:grid;
+  grid-template-columns: 1fr 320px;
+  gap:18px;
+  align-items:start;
+}
+@media (max-width:880px){
+  .board-wrap{grid-template-columns:1fr}
+}
+
+.status{
+  font-size:15px;
+  margin-bottom:12px;
+}
+#turn{
+  color:var(--accent-2);
+  font-weight:700;
+  padding:2px 8px;
+  border-radius:6px;
+  background:rgba(111,211,198,0.06);
+}
+
+.board{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  background:transparent;
+  width:100%;
+  max-width:560px;
+  margin-bottom:14px;
+}
+.cell{
+  aspect-ratio:1/1;
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,0.06);
+  background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.015));
+  font-size:48px;
+  font-weight:800;
+  color:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  transition:transform .12s ease, background .12s ease, box-shadow .12s ease;
+  user-select:none;
+}
+.cell:active{transform:scale(.98)}
+.cell.empty:hover{
+  box-shadow:0 8px 20px rgba(2,6,23,0.6);
+  transform:translateY(-3px);
+}
+.cell.x{ color:var(--x-color); text-shadow:0 2px 18px rgba(255,209,102,0.12); }
+.cell.o{ color:var(--o-color); text-shadow:0 2px 18px rgba(239,71,111,0.12); }
+
+.cell.win{
+  background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.025));
+  box-shadow: inset 0 0 0 3px var(--win-color);
+  transform:scale(1.02);
+}
+
+.footer{
+  display:flex;
+  gap:18px;
+  align-items:center;
+  justify-content:flex-start;
+  margin-top:6px;
+  flex-wrap:wrap;
+}
+.scoreboard{
+  display:flex;
+  gap:12px;
+  align-items:center;
+  color:var(--muted);
+}
+.scoreboard > div{font-size:14px}
+.notes{color:var(--muted); font-size:13px; max-width:280px}
+
+.attribution{
+  margin-top:20px;
+  font-size:12px;
+  color:var(--muted);
+  text-align:center;
+}
+
+/* Small screens adjustments */
+@media (max-width:560px){
+  .cell{font-size:36px}
+  .title{font-size:18px}
+  .board{gap:8px}
+}
+
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <h1 class="title">Tic-Tac-Toe</h1>
+      <div class="controls">
+        <label class="mode">
+          <input type="radio" name="mode" value="pvp" checked /> PvP
+        </label>
+        <label class="mode">
+          <input type="radio" name="mode" value="pvc" /> PvC
+        </label>
+        <label class="checkbox">
+          <input type="checkbox" id="player-start" checked />
+          Player X starts
+        </label>
+        <button id="restartBtn" class="btn">Restart</button>
+      </div>
+    </header>
+
+    <section class="board-wrap">
+      <div id="status" class="status">Turn: <span id="turn">X</span></div>
+
+      <div id="board" class="board" role="grid" aria-label="Tic Tac Toe board">
+        <!-- 9 cells injected by JS or leave placeholders -->
+        <button class="cell" data-index="0"></button>
+        <button class="cell" data-index="1"></button>
+        <button class="cell" data-index="2"></button>
+        <button class="cell" data-index="3"></button>
+        <button class="cell" data-index="4"></button>
+        <button class="cell" data-index="5"></button>
+        <button class="cell" data-index="6"></button>
+        <button class="cell" data-index="7"></button>
+        <button class="cell" data-index="8"></button>
+      </div>
+
+      <div class="footer">
+        <div class="scoreboard">
+          <div>Score</div>
+          <div><strong>X:</strong> <span id="scoreX">0</span></div>
+          <div><strong>O:</strong> <span id="scoreO">0</span></div>
+          <div><strong>Draws:</strong> <span id="scoreD">0</span></div>
+        </div>
+        <div class="notes">
+          <p><strong>Tip:</strong> In PvC, the AI is optimal (minimax).</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="attribution">
+      Built with ❤️ • HTML · CSS · JavaScript
+    </footer>
+  </main>
+
+  <script>
+// script.js - Tic Tac Toe app
+// Author: ChatGPT (provided for you)
+// Save as script.js and place alongside index.html and styles.css
+
+const boardEl = document.getElementById('board');
+const cells = Array.from(document.querySelectorAll('.cell'));
+const turnEl = document.getElementById('turn');
+const statusEl = document.getElementById('status');
+const restartBtn = document.getElementById('restartBtn');
+const scoreXEl = document.getElementById('scoreX');
+const scoreOEl = document.getElementById('scoreO');
+const scoreDEl = document.getElementById('scoreD');
+
+let boardState = Array(9).fill(null); // null, 'X' or 'O'
+let currentPlayer = 'X';
+let gameOver = false;
+let scores = { X: 0, O: 0, D: 0 };
+
+// DOM controls
+const modeRadios = document.querySelectorAll('input[name="mode"]');
+const playerStartCheckbox = document.getElementById('player-start');
+
+function getMode() {
+  return document.querySelector('input[name="mode"]:checked').value; // 'pvp' or 'pvc'
+}
+
+function resetBoard() {
+  boardState.fill(null);
+  cells.forEach(cell => {
+    cell.className = 'cell empty';
+    cell.textContent = '';
+    cell.removeAttribute('aria-disabled');
+  });
+  gameOver = false;
+  // Decide starter
+  currentPlayer = playerStartCheckbox.checked ? 'X' : 'O';
+  updateTurnUI();
+  // If PvC and CPU starts, let AI make the first move
+  if (getMode() === 'pvc' && !playerStartCheckbox.checked) {
+    aiMove();
+  }
+}
+
+function updateTurnUI() {
+  turnEl.textContent = currentPlayer;
+  // color by player
+  if (currentPlayer === 'X') {
+    turnEl.style.color = getComputedStyle(document.documentElement).getPropertyValue('--x-color') || '#ffd166';
+  } else {
+    turnEl.style.color = getComputedStyle(document.documentElement).getPropertyValue('--o-color') || '#ef476f';
+  }
+}
+
+function renderWinnerLine(winIndices) {
+  // highlight winning cells
+  winIndices.forEach(i => {
+    const c = cells[i];
+    c.classList.add('win');
+  });
+}
+
+// winning combinations
+const WIN_COMBOS = [
+  [0,1,2],[3,4,5],[6,7,8],
+  [0,3,6],[1,4,7],[2,5,8],
+  [0,4,8],[2,4,6]
+];
+
+function checkWinner(state) {
+  for (const combo of WIN_COMBOS) {
+    const [a,b,c] = combo;
+    if (state[a] && state[a] === state[b] && state[a] === state[c]) {
+      return { winner: state[a], combo };
+    }
+  }
+  if (state.every(Boolean)) {
+    return { winner: 'draw' };
+  }
+  return null;
+}
+
+function handleCellClick(e) {
+  if (gameOver) return;
+  const el = e.currentTarget;
+  const idx = Number(el.dataset.index);
+  if (boardState[idx]) return; // occupied
+
+  // If PvC and it's CPU turn, ignore clicks
+  if (getMode() === 'pvc' && currentPlayer === 'O' && !playerStartCheckbox.checked) {
+    // if player started and currentPlayer is O (CPU) - ignore until CPU moves
+    // But simpler: block any click if it's not player's turn (we assume player is X)
+  }
+
+  // In PvC we assume Player is X and CPU is O. If you want flexible assignment later, code accordingly.
+  if (getMode() === 'pvc' && currentPlayer === 'O') return;
+
+  makeMove(idx, currentPlayer);
+}
+
+function makeMove(idx, player) {
+  boardState[idx] = player;
+  const cell = cells[idx];
+  cell.classList.remove('empty');
+  cell.classList.add(player.toLowerCase());
+  cell.textContent = player;
+  // accessibility
+  cell.setAttribute('aria-disabled', 'true');
+
+  const res = checkWinner(boardState);
+  if (res) {
+    gameOver = true;
+    if (res.winner === 'draw') {
+      statusEl.textContent = 'Result: Draw!';
+      scores.D += 1;
+      scoreDEl.textContent = scores.D;
+    } else {
+      statusEl.textContent = `Winner: ${res.winner}!`;
+      renderWinnerLine(res.combo);
+      scores[res.winner] += 1;
+      scoreXEl.textContent = scores.X;
+      scoreOEl.textContent = scores.O;
+    }
+    return;
+  } else {
+    // switch player
+    currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+    updateTurnUI();
+    statusEl.textContent = `Turn: ${currentPlayer}`;
+    // If PvC and it's CPU's turn -> make AI move with tiny delay
+    if (getMode() === 'pvc' && currentPlayer === 'O') {
+      setTimeout(aiMove, 250);
+    }
+  }
+}
+
+function availableMoves(state) {
+  return state.map((v,i) => v ? null : i).filter(i => i !== null);
+}
+
+/* Minimax implementation for Tic Tac Toe
+   Player 'O' is the AI (maximizer), 'X' is human (minimizer)
+   Scores: +10 for O win, -10 for X win, 0 draw
+*/
+function minimax(state, isMaximizing) {
+  const res = checkWinner(state);
+  if (res) {
+    if (res.winner === 'O') return { score: 10 };
+    if (res.winner === 'X') return { score: -10 };
+    return { score: 0 }; // draw
+  }
+
+  const moves = availableMoves(state);
+  let bestMove = null;
+
+  if (isMaximizing) {
+    let bestScore = -Infinity;
+    for (const idx of moves) {
+      state[idx] = 'O';
+      const outcome = minimax(state, false);
+      state[idx] = null;
+      if (outcome.score > bestScore) {
+        bestScore = outcome.score;
+        bestMove = idx;
+      }
+    }
+    return { score: bestScore, index: bestMove };
+  } else {
+    let bestScore = Infinity;
+    for (const idx of moves) {
+      state[idx] = 'X';
+      const outcome = minimax(state, true);
+      state[idx] = null;
+      if (outcome.score < bestScore) {
+        bestScore = outcome.score;
+        bestMove = idx;
+      }
+    }
+    return { score: bestScore, index: bestMove };
+  }
+}
+
+function aiMove() {
+  if (gameOver) return;
+  // If board is empty, choose center for advantage
+  const avail = availableMoves(boardState);
+  let choice = null;
+
+  // If it's first move for AI and center free, pick center
+  if (avail.length === 9) {
+    choice = 4;
+  } else {
+    // Use minimax to pick best index (AI is O)
+    const cloned = boardState.slice();
+    const best = minimax(cloned, true);
+    choice = best.index;
+    // fallback random
+    if (choice === undefined || choice === null) {
+      choice = avail[Math.floor(Math.random() * avail.length)];
+    }
+  }
+  // Make move
+  if (choice !== null && boardState[choice] === null) {
+    makeMove(choice, 'O');
+  }
+}
+
+// Attach listeners
+cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+restartBtn.addEventListener('click', () => {
+  resetBoard();
+  statusEl.textContent = `Turn: ${currentPlayer}`;
+});
+// mode change resets board
+modeRadios.forEach(r => r.addEventListener('change', () => {
+  resetBoard();
+}));
+playerStartCheckbox.addEventListener('change', () => {
+  resetBoard();
+});
+
+// initialize UI
+updateTurnUI();
+resetBoard();
+scoreXEl.textContent = scores.X;
+scoreOEl.textContent = scores.O;
+scoreDEl.textContent = scores.D;
+
+  </script>
+</body>
+</html>
